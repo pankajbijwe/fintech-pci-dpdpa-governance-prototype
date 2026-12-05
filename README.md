@@ -277,12 +277,34 @@ This project aims to demonstrate:
 
 ---
 
-## License
+## Author
 
-MIT License
+### Pankaj Bijwe
+
+FinTech PCI-DPDPA Governance Prototype was designed and developed as a cloud-native governance, compliance, and audit architecture accelerator to demonstrate how modern payment platforms can implement security-by-design, compliance-by-design, and governance-by-design principles using microservices, event-driven architecture, API-first development, and containerized deployment models.
+
+The platform serves as a reference implementation for key enterprise capabilities including:
+
+- PCI DSS aligned controls
+- DPDPA governance patterns
+- Audit logging and traceability
+- Event-driven monitoring
+- Microservices architecture
+- Payment system governance
+- Cloud-native deployment
+- Security architecture best practices
+- Compliance automation foundations
+
+### Connect
+
+GitHub  
+https://github.com/pankajbijwe
+
+LinkedIn  
+https://www.linkedin.com/in/pankajbijwe/
 
 ---
 
-## Author
+## Disclaimer
 
-Pankaj J.
+This project is intended solely for demonstration, learning, architecture exploration, research, and professional portfolio purposes.
