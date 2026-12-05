@@ -1,0 +1,62 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: postgres
+
+    environment:
+      POSTGRES_DB: auditdb
+      POSTGRES_USER: audit
+      POSTGRES_PASSWORD: audit
+
+    ports:
+      - "5434:5432"
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+
+    ports:
+      - "9092:9092"
+
+    depends_on:
+      - zookeeper
+
+    environment:
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  payment-service:
+    build: ./payment-service
+
+    ports:
+      - "8181:8081"
+
+    depends_on:
+      - kafka
+
+  audit-service:
+    build: ./audit-service
+
+    ports:
+      - "8182:8082"
+
+    depends_on:
+      - kafka
+      - postgres
+
+  gateway-service:
+    build: ./gateway-service
+
+    ports:
+      - "8180:8080"
+
+    depends_on:
+      - payment-service

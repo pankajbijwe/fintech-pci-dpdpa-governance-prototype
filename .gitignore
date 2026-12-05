@@ -1,0 +1,17 @@
+target/
+.idea/
+.vscode/
+*.iml
+
+logs/
+*.log
+
+.mvn/
+
+.DS_Store
+*.bat
+node_modules/
+
+docker-data/
+
+META-INF/
