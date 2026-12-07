@@ -1,102 +1,156 @@
 # FinTech PCI-DPDPA Governance Prototype
 
-A cloud-native microservices governance platform demonstrating audit logging, compliance controls, payment system governance, and enterprise architecture patterns aligned with PCI DSS, DPDPA, and modern fintech security requirements.
+A cloud-native governance, audit, compliance, and security platform demonstrating event-driven audit logging, payment governance, PCI-DSS foundations, and DPDPA-aligned architecture using Spring Boot, Kafka, PostgreSQL, and Docker.
 
 ---
 
-## Overview
+# Overview
 
-This project is a proof-of-concept implementation of a governance and audit framework for cloud-native fintech applications.
+This project demonstrates how modern financial services platforms can implement:
 
-The platform demonstrates:
+- Governance by Design
+- Security by Design
+- Compliance by Design
+- Event-Driven Architecture
+- Auditability and Traceability
+- Cloud-Native Deployment
+- Regulatory Controls Foundations
 
-- Microservices architecture
-- Centralized audit logging
-- Event-driven architecture using Kafka
-- API Gateway pattern
-- Payment service orchestration
-- Governance and compliance controls
-- Docker-based deployment
-- PostgreSQL persistence layer
-- Enterprise observability foundations
+The platform is being developed iteratively to serve as a reference architecture for:
+
+- PCI DSS
+- DPDPA
+- Payment Audit Requirements
+- Security Architecture
+- Governance and Risk Management
+- Enterprise Microservices Platforms
 
 ---
 
-## Architecture
+# Architecture
 
 ```text
-                    +----------------+
-                    | Gateway Service|
-                    +-------+--------+
-                            |
-                            |
-          +----------------+----------------+
-          |                                 |
-          |                                 |
-+---------v---------+             +---------v---------+
-| Payment Service   |             | Future Services   |
-+---------+---------+             +-------------------+
-          |
-          |
-          v
+                    +-------------------+
+                    | Gateway Service   |
+                    +---------+---------+
+                              |
+                              |
+                    +---------v---------+
+                    | Payment Service   |
+                    +---------+---------+
+                              |
+                              |
+                              v
 
-+-------------------+
-| Kafka             |
-| Event Streaming   |
-+---------+---------+
-          |
-          |
-          v
+                       Kafka Topic
+                       audit-topic
 
-+-------------------+
-| Audit Service     |
-+---------+---------+
-          |
-          |
-          v
+                              |
+                              |
+                              v
 
-+-------------------+
-| PostgreSQL        |
-+-------------------+
+                    +---------+---------+
+                    | Audit Service     |
+                    +---------+---------+
+                              |
+                              |
+                              v
+
+                    +-------------------+
+                    | PostgreSQL        |
+                    | Audit Repository  |
+                    +-------------------+
 ```
 
 ---
 
-## Current Implementation Status
+# Current Status
 
-### Phase 1
+## ✅ Phase 1 - Infrastructure Foundation
 
 Completed:
 
-- Docker Compose environment
-- Spring Boot 3.5.3 services
-- Java 21 support
+- Java 21
+- Spring Boot 3.5
+- Docker Desktop
+- Docker Compose
 - Payment Service
 - Audit Service
 - Gateway Service
-- PostgreSQL container
-- Kafka container
-- Zookeeper container
-- Docker image build pipeline
+- PostgreSQL
+- Kafka
+- Zookeeper
+- Maven Build Pipeline
 
 ---
 
-## Technology Stack
+## ✅ Phase 2 - Event Driven Audit Framework
 
-| Component | Technology |
-|------------|------------|
+Completed:
+
+- Kafka Producer
+- Kafka Consumer
+- Audit Event Model
+- Audit Topic
+- JSON Event Processing
+- Spring Data JPA
+- PostgreSQL Persistence
+- Event Streaming
+- Audit APIs
+
+Verified End-to-End:
+
+```text
+Payment Service
+        |
+        ▼
+Kafka Producer
+        |
+        ▼
+audit-topic
+        |
+        ▼
+Audit Consumer
+        |
+        ▼
+PostgreSQL
+        |
+        ▼
+Audit Count API
+```
+
+---
+
+## 🚧 Phase 3 - DPDPA Governance Layer
+
+In Progress:
+
+- Consent Service
+- Consent APIs
+- Consent Repository
+- Consent Event Publishing
+- Consent Revocation APIs
+- Governance Metrics
+
+---
+
+# Technology Stack
+
+| Layer | Technology |
+|---------|------------|
 | Language | Java 21 |
 | Framework | Spring Boot 3.5 |
 | Messaging | Apache Kafka |
 | Database | PostgreSQL 16 |
-| Containerization | Docker |
+| Container Platform | Docker |
 | Orchestration | Docker Compose |
+| Persistence | Spring Data JPA |
 | Build Tool | Maven |
 | Source Control | GitHub |
 
 ---
 
-## Project Structure
+# Repository Structure
 
 ```text
 fintech-pci-dpdpa-governance-prototype
@@ -106,35 +160,52 @@ fintech-pci-dpdpa-governance-prototype
 │   ├── pom.xml
 │   └── src
 
-├── gateway-service
+├── payment-service
 │   ├── Dockerfile
 │   ├── pom.xml
 │   └── src
 
-├── payment-service
+├── gateway-service
 │   ├── Dockerfile
 │   ├── pom.xml
 │   └── src
 
 ├── shared
 
-└── docker-compose.yml
+├── docker-compose.yml
+
+├── README.md
+
+└── LICENSE
 ```
 
 ---
 
-## Build Instructions
+# Running the Platform
 
-Build services:
+## Build Services
+
+### Payment Service
 
 ```bash
 cd payment-service
-mvn clean package
 
-cd ../audit-service
 mvn clean package
+```
 
-cd ../gateway-service
+### Audit Service
+
+```bash
+cd audit-service
+
+mvn clean package
+```
+
+### Gateway Service
+
+```bash
+cd gateway-service
+
 mvn clean package
 ```
 
@@ -162,128 +233,266 @@ docker compose up -d
 docker ps
 ```
 
-Expected services:
+Expected:
 
 ```text
-payment-service
-audit-service
-gateway-service
 postgres
+
 kafka
+
 zookeeper
+
+payment-service
+
+audit-service
+
+gateway-service
 ```
 
 ---
 
-## API Endpoints
+# API Endpoints
 
-### Gateway
+## Gateway Service
 
 ```http
 GET /
 ```
 
-Example:
+Response:
 
-```bash
-curl http://localhost:8180
+```text
+Gateway Service Running
 ```
 
 ---
 
-### Audit Service
+## Payment Service
 
-```http
-GET /health
-```
-
-Example:
-
-```bash
-curl http://localhost:8182/health
-```
-
----
-
-### Payment Service
+Create Payment
 
 ```http
 POST /payments
 ```
 
-Example:
+PowerShell:
 
-```bash
-curl -X POST http://localhost:8181/payments
+```powershell
+Invoke-RestMethod `
+-Method POST `
+-Uri "http://localhost:8181/payments"
+```
+
+Sample Response
+
+```json
+{
+  "eventId":"e6b63ec5-0731-4fde-93c1-53029a407b9f",
+  "service":"payment-service",
+  "actor":"customer1",
+  "eventType":"PAYMENT_CREATED",
+  "payload":"TOKEN123",
+  "timestamp":"2026-12-06T23:55:03Z"
+}
 ```
 
 ---
 
-## Future Roadmap
+## Audit Service
 
-### Phase 2
+Health Check
 
-- Kafka Producer Implementation
-- Kafka Consumer Implementation
-- Audit Event Model
-- PostgreSQL Persistence
-- JSON Structured Logging
-- Correlation IDs
+```http
+GET /health
+```
 
-### Phase 3
+PowerShell:
 
-- PCI DSS Controls
+```powershell
+Invoke-RestMethod `
+-Uri "http://localhost:8182/health"
+```
+
+---
+
+Audit Count
+
+```http
+GET /audit/count
+```
+
+PowerShell:
+
+```powershell
+Invoke-RestMethod `
+-Uri "http://localhost:8182/audit/count"
+```
+
+Response:
+
+```text
+1
+```
+
+(or higher depending upon events processed)
+
+---
+
+# Phase 2 Achievement
+
+The following workflow has been implemented and validated:
+
+```text
+Create Payment
+
+      │
+
+      ▼
+
+Publish Event
+
+      │
+
+      ▼
+
+Kafka Topic
+
+      │
+
+      ▼
+
+Audit Consumer
+
+      │
+
+      ▼
+
+Persist Event
+
+      │
+
+      ▼
+
+PostgreSQL
+
+      │
+
+      ▼
+
+Governance Reporting APIs
+```
+
+Audit records are automatically persisted whenever payment events are published.
+
+---
+
+# Security Objectives
+
+This platform demonstrates:
+
+- Centralized Audit Logging
+- Event Traceability
+- Security Architecture Patterns
+- Auditability
+- Governance Controls
+- Compliance Foundations
+- Event Driven Monitoring
+- Payment System Observability
+
+---
+
+# Roadmap
+
+## ✅ Phase 1
+
+Infrastructure Foundation
+
+---
+
+## ✅ Phase 2
+
+Event Driven Audit Framework
+
+---
+
+## 🚧 Phase 3
+
+DPDPA Governance Layer
+
+- Consent Service
+- Consent Repository
+- Consent APIs
+- Consent Revocation
+- Consent Audit Trail
+
+---
+
+## Phase 4
+
+Governance Dashboard
+
+- Reporting APIs
+- Compliance Metrics
+- Audit Summary APIs
+- Governance Reports
+
+---
+
+## Phase 5
+
+PCI DSS Controls
+
 - Card Tokenization
 - Encryption Services
 - Secrets Management
+- Data Classification
 - RBAC
 
-### Phase 4
+---
 
-- DPDPA Consent Management
-- Consent APIs
-- Data Subject Requests
-- Data Retention Controls
-- Privacy Governance
+## Phase 6
 
-### Phase 5
+Observability
 
 - OpenTelemetry
 - Prometheus
 - Grafana
 - ELK Stack
-- Governance Dashboards
+- Audit Monitoring
 
-### Phase 6
+---
 
-- Kubernetes Deployment
+## Phase 7
+
+Cloud Native Security
+
+- Kubernetes
 - Service Mesh
 - Zero Trust Architecture
-- Security Policies
-- Compliance Reporting
+- Policy Enforcement
+- Runtime Security
 
 ---
 
-## Security Objectives
+# Version
 
-This project aims to demonstrate:
+```text
+Current Version : v0.2.0
 
-- Secure software architecture
-- Auditability
-- Compliance by design
-- Governance automation
-- Event-driven monitoring
-- Payment system observability
+Status          : Phase 2 Completed
+
+Next Milestone  : Phase 3 - DPDPA Consent Framework
+```
 
 ---
 
-## Author
+# Author
 
-### Pankaj Bijwe
+## Pankaj Bijwe
 
 FinTech PCI-DPDPA Governance Prototype was designed and developed as a cloud-native governance, compliance, and audit architecture accelerator to demonstrate how modern payment platforms can implement security-by-design, compliance-by-design, and governance-by-design principles using microservices, event-driven architecture, API-first development, and containerized deployment models.
 
-The platform serves as a reference implementation for key enterprise capabilities including:
+The platform serves as a reference implementation for:
 
 - PCI DSS aligned controls
 - DPDPA governance patterns
@@ -297,14 +506,18 @@ The platform serves as a reference implementation for key enterprise capabilitie
 
 ### Connect
 
-GitHub  
+GitHub
+
 https://github.com/pankajbijwe
 
-LinkedIn  
+LinkedIn
+
 https://www.linkedin.com/in/pankajbijwe/
 
 ---
 
-## Disclaimer
+# Disclaimer
 
 This project is intended solely for demonstration, learning, architecture exploration, research, and professional portfolio purposes.
+
+The implementation showcases architectural patterns, governance controls, security concepts, compliance workflows, and microservices-based design approaches commonly used within modern financial services platforms.
