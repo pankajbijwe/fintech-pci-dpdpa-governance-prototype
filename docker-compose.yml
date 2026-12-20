@@ -1,4 +1,16 @@
-services:
+﻿services:
+  consent-service:
+    build: ./consent-service
+    ports:
+      - "8183:8083"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/auditdb
+      DB_USER: audit
+      DB_PASSWORD: audit
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      - postgres
+      - kafka
 
   postgres:
     image: postgres:16

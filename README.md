@@ -10,7 +10,7 @@ This project demonstrates how modern financial services platforms can implement:
 
 - Governance by Design
 - Security by Design
-- Compliance by Design
+- Compliance by Design56
 - Event-Driven Architecture
 - Auditability and Traceability
 - Cloud-Native Deployment
