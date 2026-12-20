@@ -1,4 +1,15 @@
-﻿services:
+services:
+  governance-service:
+    build: ./governance-service
+    ports:
+      - "127.0.0.1:8184:8084"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/auditdb
+      DB_USER: audit
+      DB_PASSWORD: audit
+    depends_on:
+      - postgres
+
   consent-service:
     build: ./consent-service
     ports:

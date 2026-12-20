@@ -1,5 +1,5 @@
 package com.demo.audit.consumer;
-
+import java.time.Instant;
 import com.demo.audit.AuditEvent;
 import com.demo.audit.entity.AuditEntity;
 import com.demo.audit.repository.AuditRepository;
@@ -51,6 +51,14 @@ public class AuditConsumer {
 
         entity.setPayload(
                 event.getPayload());
+
+		if (event.getTimestamp() != null &&
+			!event.getTimestamp().isBlank()) {
+
+			entity.setTimestamp(
+				Instant.parse(event.getTimestamp())
+			);
+		}
 
         repository.save(entity);
 
