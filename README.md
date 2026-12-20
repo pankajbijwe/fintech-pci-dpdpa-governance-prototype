@@ -1,488 +1,256 @@
 # FinTech PCI-DPDPA Governance Prototype
 
-A cloud-native governance, audit, compliance, and security platform demonstrating event-driven audit logging, payment governance, PCI-DSS foundations, and DPDPA-aligned architecture using Spring Boot, Kafka, PostgreSQL, and Docker.
+A cloud-native fintech architecture prototype demonstrating payment audit events, consent lifecycle management, governance metrics, and event-driven persistence using Java 21, Spring Boot, Apache Kafka, PostgreSQL, and Docker Compose.
+
+> **Scope:** Educational reference implementation. PCI DSS and DPDPA concepts are demonstrated, not certified or fully implemented.
 
 ---
 
-# Overview
+## Overview
 
-This project demonstrates how modern financial services platforms can implement:
+The project explores security by design, governance by design, and event-driven auditability for a multi-service payment platform.
 
-- Governance by Design
-- Security by Design
-- Compliance by Design56
-- Event-Driven Architecture
-- Auditability and Traceability
-- Cloud-Native Deployment
-- Regulatory Controls Foundations
+The current implementation includes:
 
-The platform is being developed iteratively to serve as a reference architecture for:
+- **Payment Service:** Generates demonstration payment audit events.
+- **Audit Service:** Consumes events from Kafka and persists them in PostgreSQL.
+- **Consent Service:** Creates, retrieves and revokes purpose-specific consent records; publishes grant/revoke audit events.
+- **Gateway Service:** Running foundation service; full API routing and access control are not yet implemented.
+- **Governance metrics:** Basic consent totals, active and revoked counts.
 
-- PCI DSS
-- DPDPA
-- Payment Audit Requirements
-- Security Architecture
-- Governance and Risk Management
-- Enterprise Microservices Platforms
-
----
-
-# Architecture
+## Architecture
 
 ```text
-                    +-------------------+
-                    | Gateway Service   |
-                    +---------+---------+
-                              |
-                              |
-                    +---------v---------+
-                    | Payment Service   |
-                    +---------+---------+
-                              |
-                              |
-                              v
+Payment Service (8181) ---- PAYMENT_CREATED -------+
+                                                   |
+Consent Service (8183) --- CONSENT_GRANTED --------+--> Kafka audit-topic
+                       \-- CONSENT_REVOKED --------+          |
+                                                              v
+                                                        Audit Service (8182)
+                                                              |
+                                                              v
+                                                         PostgreSQL
 
-                       Kafka Topic
-                       audit-topic
+Consent Service (8183) ---------> PostgreSQL consents table
 
-                              |
-                              |
-                              v
-
-                    +---------+---------+
-                    | Audit Service     |
-                    +---------+---------+
-                              |
-                              |
-                              v
-
-                    +-------------------+
-                    | PostgreSQL        |
-                    | Audit Repository  |
-                    +-------------------+
+Gateway Service (8180): foundation/placeholder, not a complete proxy
 ```
 
----
+## Current Implementation Status
 
-# Current Status
+### ✅ Phase 1: Infrastructure Foundation
 
-## ✅ Phase 1 - Infrastructure Foundation
+- Java 21 and Spring Boot 3.5.3 microservices
+- Docker Compose with Apache Kafka, ZooKeeper and PostgreSQL 16
+- Payment, Audit and Gateway foundations
+- Maven and container image builds
 
-Completed:
+### ✅ Phase 2: Event-Driven Audit Framework
 
-- Java 21
-- Spring Boot 3.5
-- Docker Desktop
-- Docker Compose
-- Payment Service
-- Audit Service
-- Gateway Service
-- PostgreSQL
-- Kafka
-- Zookeeper
-- Maven Build Pipeline
+- JSON audit event publishing to Kafka `audit-topic`
+- Audit consumer using group `audit-group`
+- Spring Data JPA storage in `audit_events`
+- `GET /audit/count` API
+- Verified `PAYMENT_CREATED` event persisted to PostgreSQL
 
----
+**Known limitation:** The observed audit rows had `NULL` timestamps. Timestamp mapping must be corrected and verified as part of audit hardening. Historical NULL values require separate backfill if needed.
 
-## ✅ Phase 2 - Event Driven Audit Framework
+### ✅ Phase 3: Consent Governance Demonstration
 
-Completed:
+Implemented and verified locally:
 
-- Kafka Producer
-- Kafka Consumer
-- Audit Event Model
-- Audit Topic
-- JSON Event Processing
-- Spring Data JPA
-- PostgreSQL Persistence
-- Event Streaming
-- Audit APIs
+- Consent creation with `ACTIVE` status
+- Consent retrieval by customer identifier
+- Consent withdrawal (status changes to `REVOKED`)
+- PostgreSQL persistence in `consents`
+- Kafka publication of `CONSENT_GRANTED` and `CONSENT_REVOKED`
+- Centralized audit persistence of the two consent event types
+- Governance metrics exposed via REST API
 
-Verified End-to-End:
+**Observed verification:** The test customer `C001`, purpose `PAYMENT_PROCESSING`, had one consent that changed from active to revoked. Metrics changed from `total=1, active=1, revoked=0` to `total=1, active=0, revoked=1`. PostgreSQL subsequently showed `PAYMENT_CREATED`, `CONSENT_GRANTED`, and `CONSENT_REVOKED` events.
 
-```text
-Payment Service
-        |
-        ▼
-Kafka Producer
-        |
-        ▼
-audit-topic
-        |
-        ▼
-Audit Consumer
-        |
-        ▼
-PostgreSQL
-        |
-        ▼
-Audit Count API
-```
+This is a **DPDPA-aligned demonstration**, not a legal compliance determination.
 
----
-
-## 🚧 Phase 3 - DPDPA Governance Layer
-
-In Progress:
-
-- Consent Service
-- Consent APIs
-- Consent Repository
-- Consent Event Publishing
-- Consent Revocation APIs
-- Governance Metrics
-
----
-
-# Technology Stack
+## Technology Stack
 
 | Layer | Technology |
-|---------|------------|
+|---|---|
 | Language | Java 21 |
-| Framework | Spring Boot 3.5 |
-| Messaging | Apache Kafka |
+| Application framework | Spring Boot 3.5.3 |
+| Persistence | Spring Data JPA / Hibernate |
+| Event streaming | Apache Kafka |
 | Database | PostgreSQL 16 |
-| Container Platform | Docker |
-| Orchestration | Docker Compose |
-| Persistence | Spring Data JPA |
-| Build Tool | Maven |
-| Source Control | GitHub |
+| Container platform | Docker Desktop / Docker Compose |
+| Build | Maven |
+| Source control | Git / GitHub |
 
----
-
-# Repository Structure
+## Repository Structure
 
 ```text
-fintech-pci-dpdpa-governance-prototype
-
-├── audit-service
-│   ├── Dockerfile
+fintech-pci-dpdpa-governance-prototype/
+├── payment-service/
 │   ├── pom.xml
-│   └── src
-
-├── payment-service
 │   ├── Dockerfile
+│   └── src/
+├── audit-service/
 │   ├── pom.xml
-│   └── src
-
-├── gateway-service
 │   ├── Dockerfile
+│   └── src/
+├── consent-service/
 │   ├── pom.xml
-│   └── src
-
-├── shared
-
+│   ├── Dockerfile
+│   └── src/
+├── gateway-service/
+│   ├── pom.xml
+│   ├── Dockerfile
+│   └── src/
+├── shared/
 ├── docker-compose.yml
-
 ├── README.md
-
 └── LICENSE
 ```
 
----
+## Run Locally (Windows PowerShell)
 
-# Running the Platform
+From the repository root containing `docker-compose.yml`:
 
-## Build Services
+```powershell
+# Existing services have local Maven builds
+mvn -f .\payment-service\pom.xml clean package
+mvn -f .\audit-service\pom.xml clean package
+mvn -f .\gateway-service\pom.xml clean package
+
+# The Consent Service Dockerfile builds its JAR in a Maven stage
+docker compose build
+docker compose up -d
+docker compose ps
+```
+
+Check service logs:
+
+```powershell
+docker compose logs --tail 80 consent-service
+docker compose logs --tail 80 audit-service
+```
+
+### Service URLs
+
+| Service | Host address | Example |
+|---|---|---|
+| Gateway | `localhost:8180` | `GET /` |
+| Payment | `localhost:8181` | `POST /payments` |
+| Audit | `localhost:8182` | `GET /health`, `GET /audit/count` |
+| Consent | `localhost:8183` | `GET /health`, `POST /consents` |
+| PostgreSQL | `localhost:5434` | Container port 5432 |
+
+The addresses and credentials are intended for local testing only.
+
+## REST API Examples
 
 ### Payment Service
 
-```bash
-cd payment-service
-
-mvn clean package
+```powershell
+$paymentBase = 'http://' + 'localhost:8181'
+Invoke-RestMethod -Method POST -Uri "$paymentBase/payments"
 ```
+
+This request generates a demonstration `PAYMENT_CREATED` event. It is **not** a real card authorization or settlement flow.
 
 ### Audit Service
 
-```bash
-cd audit-service
-
-mvn clean package
+```powershell
+$auditBase = 'http://' + 'localhost:8182'
+Invoke-RestMethod -Uri "$auditBase/health"
+Invoke-RestMethod -Uri "$auditBase/audit/count"
 ```
 
-### Gateway Service
-
-```bash
-cd gateway-service
-
-mvn clean package
-```
-
----
-
-## Build Docker Images
-
-```bash
-docker compose build
-```
-
----
-
-## Start Platform
-
-```bash
-docker compose up -d
-```
-
----
-
-## Verify Containers
-
-```bash
-docker ps
-```
-
-Expected:
-
-```text
-postgres
-
-kafka
-
-zookeeper
-
-payment-service
-
-audit-service
-
-gateway-service
-```
-
----
-
-# API Endpoints
-
-## Gateway Service
-
-```http
-GET /
-```
-
-Response:
-
-```text
-Gateway Service Running
-```
-
----
-
-## Payment Service
-
-Create Payment
-
-```http
-POST /payments
-```
-
-PowerShell:
+### Consent Service: Grant
 
 ```powershell
-Invoke-RestMethod `
--Method POST `
--Uri "http://localhost:8181/payments"
+$consentBase = 'http://' + 'localhost:8183'
+$body = @{ customerId = 'C001'; purpose = 'PAYMENT_PROCESSING' } | ConvertTo-Json
+$consent = Invoke-RestMethod -Method POST -Uri "$consentBase/consents" -ContentType 'application/json' -Body $body
+$consent
 ```
 
-Sample Response
+The response includes `consentId`, `customerId`, `purpose`, `status`, `grantedAt` and `revokedAt`.
+
+Supported demo purpose labels: `PAYMENT_PROCESSING`, `FRAUD_MONITORING`, `MARKETING`.
+
+### Consent Service: Retrieve
+
+```powershell
+Invoke-RestMethod -Uri "$consentBase/consents/customer/C001"
+```
+
+### Consent Service: Revoke
+
+```powershell
+$id = $consent.consentId
+Invoke-RestMethod -Method DELETE -Uri "$consentBase/consents/$id"
+```
+
+### Governance Metrics
+
+```powershell
+Invoke-RestMethod -Uri "$consentBase/governance/metrics"
+```
+
+Example after one grant and one revocation:
 
 ```json
 {
-  "eventId":"e6b63ec5-0731-4fde-93c1-53029a407b9f",
-  "service":"payment-service",
-  "actor":"customer1",
-  "eventType":"PAYMENT_CREATED",
-  "payload":"TOKEN123",
-  "timestamp":"2026-12-06T23:55:03Z"
+  "totalConsents": 1,
+  "activeConsents": 0,
+  "revokedConsents": 1
 }
 ```
 
----
+These metrics are scoped to the consent table, not an enterprise-wide compliance score.
 
-## Audit Service
-
-Health Check
-
-```http
-GET /health
-```
-
-PowerShell:
+## Verify Audit Records
 
 ```powershell
-Invoke-RestMethod `
--Uri "http://localhost:8182/health"
+docker compose exec postgres psql -U audit -d auditdb -c "SELECT event_id, service, event_type, timestamp FROM audit_events ORDER BY timestamp DESC NULLS LAST LIMIT 10;"
 ```
 
----
-
-Audit Count
-
-```http
-GET /audit/count
-```
-
-PowerShell:
-
-```powershell
-Invoke-RestMethod `
--Uri "http://localhost:8182/audit/count"
-```
-
-Response:
+Expected event types after exercising payment and consent flows:
 
 ```text
-1
+PAYMENT_CREATED
+CONSENT_GRANTED
+CONSENT_REVOKED
 ```
 
-(or higher depending upon events processed)
+Confirm timestamps are populated for newly created audit entries after applying the audit timestamp mapping correction.
 
----
+## Security Objectives and Limitations
 
-# Phase 2 Achievement
+Implemented demonstration concepts:
 
-The following workflow has been implemented and validated:
+- Centralized payment and consent event trail
+- Purpose-labelled customer consent records
+- Consent withdrawal tracking
+- Audit reporting foundations
+- Event-driven persistence
 
-```text
-Create Payment
+**Not production-ready:** No authenticated customer identity or authorization is enforced on the demonstration consent APIs. Local database credentials and plaintext Kafka connections are used. The current consent database write and Kafka publish are not atomic; a transactional outbox is required for reliable delivery. Hardening must also address notice and rights workflows, retention and erasure policies, encryption, monitoring, migrations and independent compliance assessment. Use **synthetic identifiers only**.
 
-      │
+## Roadmap
 
-      ▼
+- **✅ Phase 1:** Infrastructure Foundation
+- **✅ Phase 2:** Event-Driven Audit Framework
+- **✅ Phase 3:** Consent Governance Demonstration
+- **Phase 4:** Expanded governance dashboards, reporting, audit evidence and timestamp remediation
+- **Phase 5:** PCI DSS control demonstrations (tokenization, encryption, secrets, RBAC)
+- **Phase 6:** Observability (OpenTelemetry, Prometheus, Grafana, centralized logging)
+- **Phase 7:** Cloud-native security (Kubernetes, service mesh, Zero Trust patterns)
 
-Publish Event
+## Version
 
-      │
-
-      ▼
-
-Kafka Topic
-
-      │
-
-      ▼
-
-Audit Consumer
-
-      │
-
-      ▼
-
-Persist Event
-
-      │
-
-      ▼
-
-PostgreSQL
-
-      │
-
-      ▼
-
-Governance Reporting APIs
-```
-
-Audit records are automatically persisted whenever payment events are published.
-
----
-
-# Security Objectives
-
-This platform demonstrates:
-
-- Centralized Audit Logging
-- Event Traceability
-- Security Architecture Patterns
-- Auditability
-- Governance Controls
-- Compliance Foundations
-- Event Driven Monitoring
-- Payment System Observability
-
----
-
-# Roadmap
-
-## ✅ Phase 1
-
-Infrastructure Foundation
-
----
-
-## ✅ Phase 2
-
-Event Driven Audit Framework
-
----
-
-## 🚧 Phase 3
-
-DPDPA Governance Layer
-
-- Consent Service
-- Consent Repository
-- Consent APIs
-- Consent Revocation
-- Consent Audit Trail
-
----
-
-## Phase 4
-
-Governance Dashboard
-
-- Reporting APIs
-- Compliance Metrics
-- Audit Summary APIs
-- Governance Reports
-
----
-
-## Phase 5
-
-PCI DSS Controls
-
-- Card Tokenization
-- Encryption Services
-- Secrets Management
-- Data Classification
-- RBAC
-
----
-
-## Phase 6
-
-Observability
-
-- OpenTelemetry
-- Prometheus
-- Grafana
-- ELK Stack
-- Audit Monitoring
-
----
-
-## Phase 7
-
-Cloud Native Security
-
-- Kubernetes
-- Service Mesh
-- Zero Trust Architecture
-- Policy Enforcement
-- Runtime Security
-
----
-
-# Version
-
-```text
-Current Version : v0.2.0
-
-Status          : Phase 2 Completed
-
-Next Milestone  : Phase 3 - DPDPA Consent Framework
-```
+- **Implementation milestone:** Phase 3 demonstrated locally
+- **Suggested release tag:** `v0.3.0` (only after commit and tag are created)
+- **Next milestone:** Phase 4 governance dashboards and audit hardening
 
 ---
 
