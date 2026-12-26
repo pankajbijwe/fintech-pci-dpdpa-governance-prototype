@@ -1,282 +1,191 @@
 # FinTech PCI-DPDPA Governance Prototype
 
-A cloud-native microservices governance and audit architecture accelerator demonstrating payment event tracking, consent lifecycle management, compliance evidence reporting, and a local enterprise governance dashboard.
+**GovernanceX | Enterprise Decision Center**
 
-> **Demonstration only:** This project illustrates security and privacy architecture patterns. It does not establish PCI DSS certification or compliance with India's DPDPA.
+A Java 21, Spring Boot, Kafka and PostgreSQL microservices prototype demonstrating payment-event auditability, consent governance, compliance evidence, security controls and operational observability through one integrated application.
 
-## Overview
+> **Prototype and demonstration only.** Uses synthetic data and illustrates PCI DSS-aligned and DPDPA-related architecture patterns; it is not a certification or compliance determination.
 
-This repository implements a multi-service FinTech prototype across four demonstrated project phases:
+## Project at a glance
 
-1. **Infrastructure:** Docker Compose, Java 21 and Spring Boot service foundations.
-2. **Event-driven audit:** Payment events flow through Kafka into PostgreSQL.
-3. **Consent governance:** Consent grant/revoke workflows emit independently audit-able events.
-4. **Governance command center:** A responsive dashboard and REST reporting service surface metrics, event history, and control evidence checks.
+**Application:** [http://localhost:8184](http://localhost:8184)  
+**Technology:** Java 21 · Spring Boot 3.5.3 · Kafka · PostgreSQL · Docker Compose · Prometheus · Grafana  
+**Experience:** Persona-driven demonstration login, executive metrics, consent-aware transaction journey, audit intelligence, control evidence and observability.
+
+The demonstration sign-in accepts any non-empty username and password and lets visitors explore as a Payments Operations Lead, Privacy Officer, Internal Auditor, or Security & Compliance Officer. It is a local **UI simulation**, not an authentication mechanism.
+
+## Implementation status and roadmap
+
+| Phase | Scope delivered in the prototype | Status |
+|---|---|---|
+| **Phase 1** | Java/Spring Boot service foundations, Docker Compose, Kafka, PostgreSQL and gateway placeholder | ✅ Implemented |
+| **Phase 2** | Kafka-based payment audit events and PostgreSQL audit persistence | ✅ Implemented |
+| **Phase 3** | Consent grant, lookup, revoke and audit event generation | ✅ Implemented |
+| **Phase 4** | Governance reporting service, executive KPIs, audit/event APIs, evidence checks and CSV export | ✅ Implemented |
+| **Phase 5** | Security headers, optional API-key checks, governed consent-aware transaction endpoint, correlation IDs, hash-chained workflow evidence and basic automated checks | ✅ Prototype implemented |
+| **Phase 6** | Actuator health and Prometheus metrics, Prometheus scrape configuration, Grafana with provisioned data source | ✅ Prototype running locally |
+| **Phase 7** | Optional Compose hardening overlay for governance-service: no-new-privileges, capability reduction, read-only root, tmpfs and resource limits | ✅ Prototype configured |
+
+The phases above describe **implemented prototype scope**, not full production PCI DSS controls, enterprise identity/RBAC, distributed tracing, Kubernetes or service mesh.
 
 ## Architecture
 
 ```text
-                        Gateway Service (8180)
-                        [foundation placeholder]
+Browser: GovernanceX (http://localhost:8184)
+  |  Persona-driven sign-in and executive overview
+  |  Guided consent -> synthetic payment -> audit -> evidence journey
+  v
+Governance Service (8084 inside Docker)
+  |-- Metrics, audit events, evidence checks and CSV export
+  |-- Consent-aware workflow decision + correlation UUID
+  |-- PostgreSQL governance_decision_ledger (UTC timestamps, SHA-256 hash chain)
+  |-- Actuator /actuator/health and /actuator/prometheus
+  |
+  +--> Consent Service --> PostgreSQL consent records
+  +--> Payment Service --> Kafka audit-topic --> Audit Service --> PostgreSQL audit_events
 
-Payment Service (8181) ----------------------------+
-       | PAYMENT_CREATED                           |
-       v                                           |
-  Kafka audit-topic <--- CONSENT_GRANTED/REVOKED --+--- Consent Service (8183)
-       |                                                  |
-       v                                                  v
-Audit Service (8182)                              PostgreSQL consents
-       |
-       v
-PostgreSQL audit_events
-       |
-       +------------ Governance Service (8184) -----------+
-                       |            |
-                  REST evidence   Enterprise dashboard
+Prometheus (localhost:9090) --> Governance Actuator metrics
+Grafana (localhost:3000) --> Prometheus data source
 ```
 
-All services use Docker Compose networking. The Gateway currently serves as an architectural placeholder, not a complete secured reverse proxy.
+The gateway service is currently a foundation placeholder. The consent-aware decision applies to the **GovernanceX workflow route**; direct calls to the separate payment-service do not automatically inherit that policy.
 
-## Implementation Status
+## GovernanceX user journeys
 
-### ✅ Phase 1: Infrastructure Foundation
+### 1. Executive overview
 
-- Spring Boot 3.5.3 with Java 21.
-- Docker Desktop and Docker Compose.
-- Payment, Audit and Gateway service foundations.
-- Kafka, ZooKeeper and PostgreSQL 16.
-- Maven build and Docker image workflows.
+The homepage displays audit-event counts, payment activity, active consents and timestamp completeness. The dashboard links these metrics to an end-to-end governance demonstration.
 
-### ✅ Phase 2: Event-Driven Audit Framework
+**Latest user-observed sample:** 11 audit events, 5 payment events, 2 active consents and 3 historical timestamp gaps. These are example database values and change when demo actions are performed.
 
-- Payment service publishes JSON events into `audit-topic`.
-- Audit consumer (`audit-group`) persists events via Spring Data JPA.
-- PostgreSQL `audit_events` table stores recorded event metadata.
-- Audit health and count endpoints.
-- Verified `PAYMENT_CREATED` record stored end-to-end.
+### 2. Consent-aware synthetic transaction
 
-### ✅ Phase 3: Consent Governance Demonstration
+1. Sign in with any non-empty demo credentials and select a persona.
+2. Open **Privacy & consent** and grant consent for a synthetic customer and purpose `PAYMENT_PROCESSING`.
+3. Open **Transaction & consent journey** and submit the synthetic request.
+4. The governed endpoint checks for an `ACTIVE` consent matching the customer and purpose.
+5. If matched, it submits a synthetic payment event; otherwise it returns a denied decision.
+6. Review the generated correlation ID, decision ledger and audit-event view.
+7. Revoke consent and repeat the governed request to demonstrate denial.
 
-- Consent creation, retrieval and revocation with PostgreSQL persistence.
-- Consent status transitions: `ACTIVE` to `REVOKED`.
-- Audits for `CONSENT_GRANTED` and `CONSENT_REVOKED`.
-- Consent-level governance metrics.
-- Verified grant, revoke and event persistence with synthetic customer `C001`.
+This does **not** process a real card payment. The workflow records a correlation ID and forwards it as an HTTP header, while propagation into existing payment Kafka/audit rows is a separate integration concern.
 
-### ✅ Phase 4: Governance Dashboard and Compliance Evidence
+### 3. Audit intelligence and evidence
 
-Phase 4 has been deployed and functionally verified on the local desktop environment.
+- Recent payment and consent audit records, with event identifiers and timestamps.
+- Workflow decision ledger linking correlation IDs, consent IDs, customer, purpose and decision.
+- SHA-256 hash-chain verification to illustrate **tamper-evidence**.
+- Governance control statuses and downloadable CSV evidence.
+- Automated prototype checks for ledger hash-chain consistency and workflow timestamp completeness.
 
-**Governance Service**
+The workflow ledger is **tamper-evident, not immutable/WORM storage**. It does not impose a formal retention schedule. Three older `audit_events` rows still have missing timestamps; new workflow decision records use PostgreSQL `TIMESTAMPTZ NOT NULL`.
 
-- Standalone Spring Boot reporting microservice on host port `8184`.
-- JDBC queries over existing `audit_events` and `consents` tables.
-- Executive KPI summary for audit activity, payments, active consents and timestamp gaps.
-- Event-type distribution and consent lifecycle visualization.
-- Evidence checks with `OBSERVED` and `GAP_OR_NOT_TESTED` statuses.
-- Recent audit event list without exposing actor or payload in the displayed table.
-- CSV evidence report download.
-- Responsive enterprise dashboard, manual refresh, and partial API error handling.
+### 4. Persona-driven business value
 
-**Verified local dashboard state** (illustrative snapshot of the user's test database):
-
-| Metric | Observed value |
-|---|---:|
-| Total audit events | 3 |
-| Payment creation events | 1 |
-| Consent granted events | 1 |
-| Consent revoked events | 1 |
-| Total consent records | 1 |
-| Active consents | 0 |
-| Revoked consents | 1 |
-| Audit events missing timestamps | 3 |
-
-The dashboard reported **Connected** and displayed KPI cards and charts after changing its data request to the dedicated overview API route, `/api/dashboard/overview`.
-
-**Open gap:** All three observed audit rows had missing timestamps. The dashboard detects them; it does not repair historical records. New-event timestamp mapping and historical remediation require verification.
-
-## Technology Stack
-
-| Layer | Technology |
+| Persona | Demonstration value |
 |---|---|
-| Language | Java 21 |
-| Application framework | Spring Boot 3.5.3 |
-| Persistence | Spring Data JPA / Hibernate, Spring JDBC |
-| Messaging | Apache Kafka (`audit-topic`) |
-| Database | PostgreSQL 16 |
-| Containerization | Docker Desktop, Docker Compose |
-| Frontend | HTML, CSS, vanilla JavaScript |
-| Build | Apache Maven |
-| Version control | Git / GitHub |
+| Payments Operations Lead | Trace synthetic transactions and inspect operational evidence |
+| Privacy Officer | Demonstrate purpose-specific consent grant, review and revocation |
+| Internal Auditor | Inspect event history, evidence checks and timestamp exceptions |
+| Security & Compliance Officer | Review access-control concepts, hash-chain checks, health and monitoring |
 
-## Repository Layout
+## Phase 5: Security and governance controls
+
+- HTTP response security headers and request correlation identifiers.
+- Optional API-key enforcement on governance APIs, disabled by default for the demo UI.
+- Consent-aware `POST /api/workflow/authorize` that denies requests without matching active consent.
+- Decision records in `governance_decision_ledger`, including timestamps and hash chaining.
+- `/api/workflow/ledger` for hash-chain verification and `/api/workflow/tests` for basic control checks.
+- PCI DSS-aligned **demonstration topics**: access control, logging, data minimization and security monitoring.
+
+The demo login accepts any non-empty credentials and must not be presented as production authentication. No real payment-card data should be entered.
+
+## Phase 6: Observability
+
+| Component | Local URL | Use |
+|---|---|---|
+| Spring Boot Actuator | `http://localhost:8184/actuator/health` | Governance service health |
+| Prometheus | `http://localhost:9090` | Scrape and query service metrics |
+| Grafana | `http://localhost:3000` | Operational metric exploration |
+
+In Prometheus, query `up{job="governance-service"}` to inspect the scrape result. Grafana's default configured username is `admin` unless overridden; its password is provided through the local `.env` variable `GRAFANA_ADMIN_PASSWORD`. Do not commit `.env`.
+
+## Phase 7: Container hardening demonstration
+
+The optional `docker-compose.phase567.yml` overlay applies security settings to **governance-service**, including dropped Linux capabilities, `no-new-privileges`, a read-only root filesystem with temporary storage, and resource limits. The same overlay adds Prometheus and Grafana services. This is a Docker Compose demonstration, not a Kubernetes deployment.
+
+## Repository structure
 
 ```text
 fintech-pci-dpdpa-governance-prototype/
 ├── audit-service/
-├── payment-service/
 ├── consent-service/
 ├── gateway-service/
 ├── governance-service/
-│   ├── Dockerfile
-│   ├── pom.xml
-│   └── src/main/
-│       ├── java/com/demo/governance/
-│       │   ├── GovernanceApplication.java
-│       │   ├── GovernanceController.java
-│       │   └── GovernanceRepository.java
-│       └── resources/
-│           ├── application.yml
-│           └── static/index.html
-├── shared/
+│   ├── src/main/java/com/demo/governance/
+│   │   ├── GovernanceApplication.java
+│   │   ├── GovernanceController.java
+│   │   ├── GovernanceRepository.java
+│   │   └── GovernedWorkflowController.java
+│   └── src/main/resources/static/index.html
+├── payment-service/
+├── observability/
+│   ├── prometheus.yml
+│   └── grafana-datasource.yml
 ├── scripts/
+├── shared/
 ├── docker-compose.yml
+├── docker-compose.phase567.yml
+├── install-governance-unified.ps1
 ├── README.md
 └── LICENSE
 ```
 
-## Prerequisites
+## Build and run (Windows PowerShell)
 
-- Java 21 and Maven
-- Docker Desktop with Docker Compose
-- PowerShell
-- Git
-
-Use only test data. The local configuration includes demonstration credentials and is not suitable for internet exposure.
-
-## Build and Run (Windows PowerShell)
-
-From the repository root containing `docker-compose.yml`:
+From the repository root:
 
 ```powershell
-mvn -f .\payment-service\pom.xml clean package
-mvn -f .\audit-service\pom.xml clean package
-mvn -f .\gateway-service\pom.xml clean package
-
-# Consent and Governance use Maven-based Docker build stages.
-docker compose config
-docker compose build
-docker compose up -d
-docker compose ps
+mvn -f .\governance-service\pom.xml clean package
+docker compose -f docker-compose.yml -f docker-compose.phase567.yml config
+docker compose -f docker-compose.yml -f docker-compose.phase567.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.phase567.yml ps
 ```
 
-Useful logs:
+If installing the unified interface into an earlier Phase 4 checkout, first run:
 
 ```powershell
-docker compose logs --tail 80 payment-service
-docker compose logs --tail 80 audit-service
-docker compose logs --tail 80 consent-service
-docker compose logs --tail 80 governance-service
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-governance-unified.ps1
 ```
 
-## Local Endpoints
-
-| Service | Host port | Selected endpoints |
-|---|---:|---|
-| Gateway | 8180 | `GET /` |
-| Payment | 8181 | `POST /payments` |
-| Audit | 8182 | `GET /health`, `GET /audit/count` |
-| Consent | 8183 | `GET /health`, `POST /consents`, `GET /consents/customer/{customerId}`, `DELETE /consents/{consentId}` |
-| Governance | 8184 | `GET /`, `/api/health`, `/api/dashboard/overview`, `/api/metrics`, `/api/evidence`, `/api/events`, `/api/evidence.csv` |
-| PostgreSQL | 5434 | Host-mapped to container port 5432 |
-
-## API Walkthrough
-
-To avoid accidental hyperlink markup when copying commands, build the base URLs in PowerShell:
+To inspect startup logs:
 
 ```powershell
-$paymentBase = 'http://' + 'localhost:8181'
-$auditBase = 'http://' + 'localhost:8182'
-$consentBase = 'http://' + 'localhost:8183'
-$governanceBase = 'http://' + 'localhost:8184'
+docker compose -f docker-compose.yml -f docker-compose.phase567.yml logs --tail 100 governance-service
 ```
 
-### Payment audit
+## Selected endpoints
 
-```powershell
-Invoke-RestMethod -Method POST -Uri "$paymentBase/payments"
-Invoke-RestMethod -Uri "$auditBase/audit/count"
-```
-
-The payment endpoint creates a simulated audit event. It is not a real card authorization, capture or settlement workflow.
-
-### Grant consent
-
-```powershell
-$body = @{ customerId = 'C001'; purpose = 'PAYMENT_PROCESSING' } | ConvertTo-Json
-$consent = Invoke-RestMethod -Method POST -Uri "$consentBase/consents" -ContentType 'application/json' -Body $body
-$consent
-```
-
-### Retrieve consent
-
-```powershell
-Invoke-RestMethod -Uri "$consentBase/consents/customer/C001"
-```
-
-### Revoke consent
-
-```powershell
-$id = $consent.consentId
-Invoke-RestMethod -Method DELETE -Uri "$consentBase/consents/$id"
-```
-
-### Governance APIs
-
-```powershell
-Invoke-RestMethod -Uri "$governanceBase/api/health"
-Invoke-RestMethod -Uri "$governanceBase/api/dashboard/overview"
-Invoke-RestMethod -Uri "$governanceBase/api/evidence"
-Invoke-RestMethod -Uri "$governanceBase/api/events?limit=10"
-Invoke-WebRequest -Uri "$governanceBase/api/evidence.csv" -OutFile '.\governance-evidence.csv'
-```
-
-### Governance dashboard
-
-Open the local dashboard at **`http://localhost:8184`**. The dashboard includes KPI cards, an event distribution chart, a consent lifecycle chart, control evidence statuses, recent audit events, an evidence CSV download and manual refresh.
-
-## Evidence Checks
-
-| Control identifier | Meaning |
-|---|---|
-| `AUDIT_STORAGE` | At least one stored audit event observed |
-| `PAYMENT_TRACE` | `PAYMENT_CREATED` event observed |
-| `CONSENT_GRANT_TRACE` | `CONSENT_GRANTED` event observed |
-| `CONSENT_REVOKE_TRACE` | `CONSENT_REVOKED` event observed |
-| `AUDIT_TIMESTAMPS` | All stored audit events must have timestamps |
-
-These evidence checks demonstrate observed records, not a formal compliance assessment or complete control test.
-
-### Verify data in PostgreSQL
-
-```powershell
-docker compose exec postgres psql -U audit -d auditdb -c "SELECT event_id, service, event_type, timestamp FROM audit_events ORDER BY timestamp DESC NULLS LAST LIMIT 10;"
-```
-
-## Security and Data Quality Limitations
-
-- The audit timestamp completeness check currently reports a gap on historical sample records.
-- The demo does not authenticate or authorize end users on the governance and consent APIs.
-- The existing Kafka and database configuration requires production security hardening.
-- Consent persistence and Kafka publication are not atomic; use a transactional outbox for reliable delivery in a production design.
-- Compliance programs need policy ownership, retention controls, access reviews, tests, legal interpretation and independent assurance.
-- Use synthetic customer and payment test data only.
-
-## Roadmap
-
-- ✅ **Phase 1:** Infrastructure Foundation
-- ✅ **Phase 2:** Event-Driven Audit Framework
-- ✅ **Phase 3:** Consent Governance Demonstration
-- ✅ **Phase 4:** Governance Command Center, Reporting APIs, Evidence Export
-- ⬜ **Phase 5:** PCI DSS control demonstrations, tokenization, encryption, secrets and RBAC
-- ⬜ **Phase 6:** Observability, tracing, metrics, centralized logging and alerting
-- ⬜ **Phase 7:** Kubernetes, service mesh, Zero Trust and policy enforcement
+| Service | Endpoint | Purpose |
+|---|---|---|
+| Governance | `GET /` | Unified GovernanceX UI and demo login |
+| Governance | `GET /api/dashboard/overview` | Executive KPIs |
+| Governance | `GET /api/events?limit=25` | Recent audit events |
+| Governance | `GET /api/evidence` | Control observations |
+| Governance | `GET /api/evidence.csv` | CSV evidence export |
+| Governance | `POST /api/workflow/authorize` | Consent-aware synthetic transaction decision |
+| Governance | `GET /api/workflow/ledger` | Correlation ledger and hash-chain verification |
+| Governance | `GET /api/workflow/tests` | Automated prototype checks |
+| Governance | `GET /actuator/health` | Service health |
+| Governance | `GET /actuator/prometheus` | Prometheus-format metrics |
+| Consent | `POST /consents`, `GET /consents/customer/{customerId}`, `DELETE /consents/{consentId}` | Consent lifecycle |
+| Payment | `POST /payments` | Synthetic payment event |
 
 ## Version
 
-- **Implementation state:** Phase 4 verified locally
-- **Suggested tag:** `v0.4.0` after Git commit and release tagging
-- **Next priority:** Remediate audit timestamp gaps and strengthen access controls
+**Implementation milestone:** Phases 1–7 demonstrated at prototype scope.  
+**UI:** Unified GovernanceX Enterprise Decision Center at `http://localhost:8184/`.  
+**Release tagging:** Use the repository's existing tags as history; select a new version only after validating and committing this consolidated milestone.
 
 ---
 

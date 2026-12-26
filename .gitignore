@@ -15,3 +15,5 @@ node_modules/
 docker-data/
 
 META-INF/
+.env
+*.before-p567.bak
